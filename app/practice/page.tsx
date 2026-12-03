@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { logout } from "@/app/auth/actions";
 import { situations } from "@/lib/situations";
 
 export default async function PracticePage() {
@@ -10,25 +9,19 @@ export default async function PracticePage() {
     .from("profiles").select("display_name").eq("id", data?.claims?.sub ?? "").single();
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Hej {profile?.display_name ?? "there"}! 👋</h1>
-        <form action={logout}>
-          <button className="rounded-lg border border-gray-400 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600">
-            Log out
-          </button>
-        </form>
-      </div>
-      <p className="mt-2 text-gray-700">Choose a situation to practise.</p>
+    <main className="mx-auto max-w-6xl px-6 py-10">
+      <h1 className="text-4xl font-bold">Hej {profile?.display_name ?? "there"}! 👋</h1>
+      <p className="mt-2 text-lg text-gray-700">Choose a situation to practise.</p>
 
-      <ul className="mt-6 grid gap-4 sm:grid-cols-3">
+      <ul className="mt-8 grid gap-6 md:grid-cols-3">
         {situations.map((s) => (
           <li key={s.id}>
             <Link href={`/practice/${s.id}`}
-              className="block h-full rounded-xl border border-gray-300 p-5 hover:border-blue-700 hover:shadow focus:outline-none focus:ring-2 focus:ring-blue-600">
-              <span aria-hidden="true" className="text-3xl">{s.emoji}</span>
-              <h2 className="mt-2 text-lg font-semibold">{s.title}</h2>
-              <p className="mt-1 text-sm text-gray-700">{s.description}</p>
+              className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <span aria-hidden="true" className="text-5xl">{s.emoji}</span>
+              <h2 className="mt-4 text-xl font-semibold">{s.title}</h2>
+              <p className="mt-2 text-gray-700">{s.description}</p>
+              <span className="mt-auto pt-4 font-semibold text-blue-700">Start →</span>
             </Link>
           </li>
         ))}

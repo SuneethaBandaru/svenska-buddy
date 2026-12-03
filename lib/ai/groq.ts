@@ -1,6 +1,9 @@
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export async function callGroq(messages: ChatMessage[]): Promise<string> {
+export async function callGroq(
+  messages: ChatMessage[],
+  options: { temperature?: number } = {}
+): Promise<string> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -10,7 +13,7 @@ export async function callGroq(messages: ChatMessage[]): Promise<string> {
     body: JSON.stringify({
       model: "openai/gpt-oss-120b",
       reasoning_effort: "low",
-      temperature: 0.7,
+      temperature: options.temperature ?? 0.7,
       max_tokens: 1500,
       messages,
     }),

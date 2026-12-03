@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getSituation } from "@/lib/situations";
+import { resolveSituation } from "@/lib/situations";
 import { buildRolePrompt } from "@/lib/ai/prompts";
 import { callGroq, type ChatMessage } from "@/lib/ai/groq";
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
   // 2. Check the input
   const body = await request.json().catch(() => null);
-  const situation = getSituation(String(body?.situationId ?? ""));
+  const situation = resolveSituation(String(body?.situationId ?? ""), String(body?.variantId ?? ""));
   if (!situation) return NextResponse.json({ error: "Unknown situation." }, { status: 400 });
 
   const history: ChatMessage[] = (Array.isArray(body?.messages) ? body.messages : [])

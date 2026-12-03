@@ -1,0 +1,17 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+
+export async function saveWord(word: string, meaning: string, situation: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return { ok: false, message: "Please log in." };
+
+  const { error } = await supabase.from("saved_words").upsert(
+    { user_id: userId, word: word.slice(0, 80), meaning: meaning.slice(0, 120), situation },
+    { onConflict: "user_id,word", ignoreDuplicates: true }
+  );
+  if (error) return { ok: false, message: "Could not save the word." };
+  return { ok: true, message: "Saved" };
+}

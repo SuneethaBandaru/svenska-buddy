@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function saveWord(word: string, meaning: string, situation: string) {
@@ -13,5 +14,18 @@ export async function saveWord(word: string, meaning: string, situation: string)
     { onConflict: "user_id,word", ignoreDuplicates: true }
   );
   if (error) return { ok: false, message: "Could not save the word." };
+  revalidatePath("/words");
   return { ok: true, message: "Saved" };
+}
+
+export async function deleteWord(word: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return { ok: false, message: "Please log in." };
+
+  const { error } = await supabase.from("saved_words").delete().eq("user_id", userId).eq("word", word);
+  if (error) return { ok: false, message: "Could not remove the word." };
+  revalidatePath("/words");
+  return { ok: true, message: "Removed" };
 }

@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Svenska Buddy
 
-## Getting Started
+A web app where people who are new in Sweden practise speaking Swedish. The user chooses an everyday situation, chats in Swedish with an AI partner who stays in its role, gets short feedback, and saves new words.
 
-First, run the development server:
+Graduation project, Frontend Development (FED25), Futuregames – Suneetha Siddabathuni.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Sign up and log in (Supabase Auth)
+- 3 practice situations: at the doctor, job interview (6 jobs to choose from), at the pharmacy (3 reasons)
+- Chat in Swedish with an AI partner (Groq) that follows the steps of the situation
+- Choose a level: beginner (about A2) or intermediate (about B1)
+- Feedback after the chat: what went well, corrections and new words
+- Listen to Buddy: a 🔊 button on each AI message (and an option to read every answer out loud), using the browser's Swedish voice
+- Answer by voice: a 🎤 button that turns your spoken Swedish into text, so you can check it before sending (Chrome and Edge)
+- Listen first: links to free videos and podcasts for each situation (they open on YouTube or the podcast site in a new tab)
+- Word bank: save, search and remove words
+- My progress: conversations, goals reached and words saved, per situation
+- Accessible: keyboard, screen reader labels, live regions, good contrast, skip link (WCAG 2.1 AA as the goal)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Supabase, Groq API, Jest, React Testing Library and jest-axe.
 
-## Learn More
+The AI is only called from the server (`app/api/chat`, `app/api/feedback`), so the API key is never sent to the browser. The level is read from the database, not from the browser.
 
-To learn more about Next.js, take a look at the following resources:
+## Run it locally
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Install: `npm install`
+2. Create `.env.local` in the project folder:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=...
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   GROQ_API_KEY=...
+   ```
 
-## Deploy on Vercel
+3. In Supabase, run `supabase/progress-and-words.sql` once in the SQL Editor.
+4. Start: `npm run dev` and open http://localhost:3000
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the app locally |
+| `npm run build` | Build for production |
+| `npm run lint` | Check the code with ESLint |
+| `npm test` | Run the tests |
+
+## Tests
+
+The tests are in `__tests__/`:
+
+- `feedback.test.ts` – the AI feedback is cleaned and checked (no fake corrections)
+- `situations-and-prompts.test.ts` – situations, job variants, level rules and safety rules in the prompts
+- `words-and-progress.test.ts` – word bank grouping and progress numbers
+- `components.test.tsx` – Feedback, Word bank and level picker: behaviour and accessibility (axe)
+- `clean-reply.test.ts` – removes English notes that the AI model sometimes leaks into its answers
+- `speech-and-listen.test.tsx` – listen and voice buttons (with fake browser speech APIs) and the "Listen first" links
+
+## Deploy
+
+The app is deployed on Vercel. Add the three environment variables in Vercel → Project → Settings → Environment Variables.

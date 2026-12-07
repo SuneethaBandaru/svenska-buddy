@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveSituation } from "@/lib/situations";
 import { buildRolePrompt } from "@/lib/ai/prompts";
 import { callGroq, type ChatMessage } from "@/lib/ai/groq";
+import { cleanReply } from "@/lib/ai/clean-reply";
 
 const MAX_MESSAGES = 20;
 const MAX_LENGTH = 500;
@@ -34,7 +35,10 @@ export async function POST(request: Request) {
 
   // 4. Ask the AI
   try {
-    const reply = await callGroq([{ role: "system", content: buildRolePrompt(situation, level) }, ...history]);
+    const prompt: ChatMessage[] = [{ role: "system", content: buildRolePrompt(situation, level) }, ...history];
+    let reply = cleanReply(await callGroq(prompt));
+    // If the answer was only English notes, ask once more with less randomness
+    if (!reply) reply = cleanReply(await callGroq(prompt, { temperature: 0.3 }));
     return NextResponse.json({ reply: reply || "Förlåt, kan du säga det igen?" });
   } catch (e) {
     const busy = e instanceof Error && e.message === "busy";

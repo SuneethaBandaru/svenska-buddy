@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { getSituation, resolveSituation } from "@/lib/situations";
 import Chat from "@/components/Chat";
+import ListenFirst from "@/components/ListenFirst";
 
 export default function SituationPractice({ situationId }: { situationId: string }) {
   const base = getSituation(situationId)!;
@@ -57,6 +58,8 @@ export default function SituationPractice({ situationId }: { situationId: string
               ))}
             </ul>
           </div>
+
+          <ListenFirst links={base.listen ?? []} />
         </aside>
 
         <Chat key={situation.key} situationId={situationId} variantId={variantId}

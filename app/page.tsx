@@ -1,69 +1,95 @@
-import Image from "next/image";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { situations } from "@/lib/situations";
 
-export default function Home() {
+const steps = [
+  { emoji: "🗺️", title: "Choose a situation", text: "Pick an everyday situation, like calling the vårdcentral or a job interview." },
+  { emoji: "💬", title: "Chat in Swedish", text: "Talk with an AI partner who stays in its role and uses simple Swedish." },
+  { emoji: "📝", title: "Get feedback", text: "See what you did well, get 2–3 tips and save new words to your word bank." },
+];
+
+export default async function Home() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const loggedIn = !!data?.claims;
+
+  const primary =
+    "inline-block rounded-xl bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2";
+  const secondary =
+    "inline-block rounded-xl border-2 border-blue-700 bg-white px-6 py-3 text-lg font-semibold text-blue-700 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2";
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <main className="mx-auto max-w-6xl px-6 py-12">
+      <section aria-labelledby="hero-title" className="grid items-center gap-10 md:grid-cols-2">
+        <div>
+          <p lang="sv" className="font-semibold text-blue-800">Våga prata svenska!</p>
+          <h1 id="hero-title" className="mt-2 text-4xl font-bold leading-tight md:text-5xl">
+            Practise everyday Swedish in a safe place
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-4 text-lg text-gray-700">
+            Svenska Buddy helps people who are new in Sweden practise real conversations before they
+            meet them in real life. No grades, no stress – just practice and friendly tips.
           </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            {loggedIn ? (
+              <Link href="/practice" className={primary}>Start practising</Link>
+            ) : (
+              <>
+                <Link href="/signup" className={primary}>Create a free account</Link>
+                <Link href="/login" className={secondary}>Log in</Link>
+              </>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div aria-hidden="true" className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className="flex items-start gap-2">
+            <span className="text-2xl">🧑‍⚕️</span>
+            <p lang="sv" className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-3 text-lg">
+              Hej, du har kommit till vårdcentralen. Hur kan jag hjälpa dig?
+            </p>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <p lang="sv" className="rounded-2xl rounded-br-sm bg-blue-700 px-4 py-3 text-lg text-white">
+              Hej! Jag har ont i halsen och feber.
+            </p>
+          </div>
+          <div className="mt-4 flex items-start gap-2">
+            <span className="text-2xl">🧑‍⚕️</span>
+            <p lang="sv" className="rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-3 text-lg">
+              Oj, vad tråkigt. Hur länge har du haft feber?
+            </p>
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section aria-labelledby="how-title" className="mt-16">
+        <h2 id="how-title" className="text-3xl font-bold">How it works</h2>
+        <ol className="mt-6 grid gap-6 md:grid-cols-3">
+          {steps.map((s, i) => (
+            <li key={s.title} className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <span aria-hidden="true" className="text-4xl">{s.emoji}</span>
+              <h3 className="mt-3 text-xl font-semibold">
+                <span className="sr-only">Step {i + 1}: </span>{s.title}
+              </h3>
+              <p className="mt-2 text-gray-700">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="situations-title" className="mt-16">
+        <h2 id="situations-title" className="text-3xl font-bold">Situations you can practise</h2>
+        <ul className="mt-6 grid gap-6 md:grid-cols-3">
+          {situations.map((s) => (
+            <li key={s.id} className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+              <span aria-hidden="true" className="text-4xl">{s.emoji}</span>
+              <h3 className="mt-3 text-xl font-semibold">{s.title}</h3>
+              <p className="mt-2 text-gray-700">{s.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
   );
 }

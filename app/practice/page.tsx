@@ -1,27 +1,35 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { situations } from "@/lib/situations";
+import { isLevel } from "@/lib/levels";
+import LevelPicker from "@/components/LevelPicker";
 
 export default async function PracticePage() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const { data: profile } = await supabase
-    .from("profiles").select("display_name").eq("id", data?.claims?.sub ?? "").single();
+    .from("profiles").select("display_name, level").eq("id", data?.claims?.sub ?? "").single();
+  const level = isLevel(profile?.level) ? profile.level : "beginner";
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="text-4xl font-bold">Hej {profile?.display_name ?? "there"}! 👋</h1>
-      <p className="mt-2 text-lg text-gray-700">Choose a situation to practise.</p>
+      <p className="mt-2 text-lg text-gray-700">Choose your level and a situation to practise.</p>
 
-      <ul className="mt-8 grid gap-6 md:grid-cols-3">
+      <div className="mt-6 max-w-2xl">
+        <LevelPicker initial={level} />
+      </div>
+
+      <h2 className="mt-10 text-2xl font-semibold">Situations</h2>
+      <ul className="mt-4 grid gap-6 md:grid-cols-3">
         {situations.map((s) => (
           <li key={s.id}>
             <Link href={`/practice/${s.id}`}
               className="flex h-full flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-600">
               <span aria-hidden="true" className="text-5xl">{s.emoji}</span>
-              <h2 className="mt-4 text-xl font-semibold">{s.title}</h2>
+              <h3 className="mt-4 text-xl font-semibold">{s.title}</h3>
               <p className="mt-2 text-gray-700">{s.description}</p>
-              <span className="mt-auto pt-4 font-semibold text-blue-700">Start →</span>
+              <span aria-hidden="true" className="mt-auto pt-4 font-semibold text-blue-700">Start →</span>
             </Link>
           </li>
         ))}

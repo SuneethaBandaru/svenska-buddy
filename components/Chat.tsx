@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Feedback from "@/components/Feedback";
 import type { Feedback as FeedbackType } from "@/lib/ai/feedback";
+import { useSpeak, useVoiceInput } from "@/lib/speech";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -15,9 +16,14 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackType | null>(null);
+  const [autoRead, setAutoRead] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const hasUserMessage = messages.some((m) => m.role === "user");
+
+  const voiceOut = useSpeak();
+  const voiceIn = useVoiceInput((text) => setInput(text));
+  const canListen = voiceOut.supported;
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -42,6 +48,8 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
     e.preventDefault();
     const text = input.trim();
     if (!text || loading || feedback) return;
+    if (voiceIn.listening) voiceIn.stop();
+    voiceOut.stop();
 
     const next: Message[] = [...messages, { role: "user", content: text }];
     setMessages(next);
@@ -51,6 +59,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
     try {
       const data = await post("/api/chat", { situationId, variantId, messages: next });
       setMessages([...next, { role: "assistant", content: data.reply }]);
+      if (autoRead) voiceOut.speak(data.reply, next.length);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -60,6 +69,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
   }
 
   async function finish() {
+    voiceOut.stop();
     setError(null);
     setLoading(true);
     try {
@@ -73,6 +83,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
   }
 
   function restart() {
+    voiceOut.stop();
     setMessages(first);
     setFeedback(null);
     setError(null);
@@ -81,46 +92,84 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
 
   return (
     <section aria-label="Conversation" className="min-w-0">
+      {canListen && (
+        <label className="mb-3 inline-flex cursor-pointer items-center gap-2 font-medium">
+          <input type="checkbox" checked={autoRead} onChange={(e) => setAutoRead(e.target.checked)}
+            className="h-4 w-4 accent-blue-700" />
+          Read Buddy&apos;s answers out loud
+        </label>
+      )}
+
       <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <ol ref={listRef} aria-live="polite" className="h-[55vh] min-h-80 space-y-4 overflow-y-auto p-5">
           {messages.map((m, i) => (
             <li key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <span className="sr-only">{m.role === "user" ? "You said:" : "Buddy said:"}</span>
               {m.role === "assistant" && <span aria-hidden="true" className="mr-2 mt-1 text-2xl">{aiEmoji}</span>}
-              <p lang="sv"
-                className={`max-w-[80%] rounded-2xl px-4 py-3 text-lg leading-relaxed ${
-                  m.role === "user" ? "rounded-br-sm bg-blue-700 text-white" : "rounded-bl-sm bg-gray-100 text-gray-900"
-                }`}>
-                {m.content}
-              </p>
+              <div className="flex max-w-[80%] flex-col items-start gap-1">
+                <p lang="sv"
+                  className={`rounded-2xl px-4 py-3 text-lg leading-relaxed ${
+                    m.role === "user" ? "self-end rounded-br-sm bg-blue-700 text-white" : "rounded-bl-sm bg-gray-100 text-gray-900"
+                  }`}>
+                  {m.content}
+                </p>
+                {m.role === "assistant" && canListen && (
+                  <button type="button"
+                    onClick={() => (voiceOut.speakingId === i ? voiceOut.stop() : voiceOut.speak(m.content, i))}
+                    aria-label={voiceOut.speakingId === i ? "Stop reading" : "Listen to this message"}
+                    className="rounded-lg px-2 py-1 text-sm font-medium text-blue-800 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                    <span aria-hidden="true">{voiceOut.speakingId === i ? "⏹ Stop" : "🔊 Listen"}</span>
+                  </button>
+                )}
+              </div>
             </li>
           ))}
           {loading && !feedback && hasUserMessage && <li className="text-gray-600">Buddy is thinking…</li>}
         </ol>
 
         {!feedback && (
-          <form onSubmit={send} className="flex gap-3 border-t border-gray-200 p-4">
+          <form onSubmit={send} className="flex flex-wrap gap-3 border-t border-gray-200 p-4 sm:flex-nowrap">
             <label htmlFor="message" className="sr-only">Write your answer in Swedish</label>
             <textarea id="message" ref={inputRef} rows={2} value={input} lang="sv"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) send(e); }}
-              placeholder="Skriv på svenska…" maxLength={500}
-              className="flex-1 resize-none rounded-xl border border-gray-400 px-4 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              placeholder={voiceIn.listening ? "Lyssnar… prata nu" : "Skriv på svenska…"} maxLength={500}
+              className="min-w-0 flex-1 basis-full resize-none rounded-xl border border-gray-400 px-4 py-3 text-lg focus:outline-none focus:ring-2 focus:ring-blue-600 sm:basis-auto" />
+            {voiceIn.supported && (
+              <button type="button" onClick={voiceIn.listening ? voiceIn.stop : voiceIn.start}
+                disabled={loading} aria-pressed={voiceIn.listening}
+                aria-label="Answer with your voice"
+                className={`rounded-xl border-2 px-4 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-60 ${
+                  voiceIn.listening ? "border-red-700 bg-red-50 text-red-800" : "border-blue-700 bg-white text-blue-700 hover:bg-blue-50"
+                }`}>
+                <span aria-hidden="true">{voiceIn.listening ? "⏹" : "🎤"}</span>
+              </button>
+            )}
             <button type="submit" disabled={loading || !input.trim()}
-              className="rounded-xl bg-blue-700 px-6 text-lg font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-60">
+              className="rounded-xl bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-60">
               Send
             </button>
           </form>
         )}
       </div>
 
+      <p aria-live="polite" className="sr-only">{voiceIn.listening ? "Listening. Speak in Swedish now." : ""}</p>
+      {voiceIn.listening && (
+        <p className="mt-3 text-gray-700">Listening… speak in Swedish. Check the text, then click Send.</p>
+      )}
+      {voiceIn.error && <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-4 text-amber-900">{voiceIn.error}</p>}
       {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
 
       {!feedback ? (
-        <button onClick={finish} disabled={loading || !hasUserMessage}
-          className="mt-4 w-full rounded-xl border-2 border-green-700 bg-white py-3 text-lg font-semibold text-green-800 hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:border-gray-300 disabled:text-gray-500">
-          {loading && hasUserMessage ? "Please wait…" : "Finish and get feedback"}
-        </button>
+        <>
+          {hasUserMessage && (
+            <p className="mt-3 text-gray-700">When the conversation is finished, click the button below to get feedback.</p>
+          )}
+          <button onClick={finish} disabled={loading || !hasUserMessage}
+            className="mt-4 w-full rounded-xl border-2 border-green-700 bg-white py-3 text-lg font-semibold text-green-800 hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:border-gray-300 disabled:text-gray-500">
+            {loading && hasUserMessage ? "Please wait…" : "Finish and get feedback"}
+          </button>
+        </>
       ) : (
         <>
           <Feedback feedback={feedback} situationId={situationId} />

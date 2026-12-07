@@ -11,6 +11,13 @@ export type Variant = {
   steps?: string[];
 };
 
+export type ListenLink = {
+  title: string;
+  url: string;
+  kind: "video" | "podcast";
+  source: string;
+};
+
 export type Situation = {
   id: string;
   title: string;
@@ -25,6 +32,8 @@ export type Situation = {
   usefulWords: { sv: string; en: string }[];
   variantQuestion?: string;
   variants?: Variant[];
+  /** Videos and podcasts to listen to before practising. They open on the other site. */
+  listen?: ListenLink[];
 };
 
 export type ResolvedSituation = Situation & { key: string; variantLabel?: string };
@@ -53,6 +62,10 @@ export const situations: Situation[] = [
       { sv: "boka en tid", en: "book an appointment" },
       { sv: "personnummer", en: "personal ID number" },
     ],
+    listen: [
+      { title: "Boka tid på vårdcentralen", url: "https://www.youtube.com/watch?v=Qu0ptI3O-5s", kind: "video", source: "YouTube" },
+      { title: "Dialoger hos läkaren och på vårdcentralen", url: "https://www.youtube.com/watch?v=jeBOxi1DyFI", kind: "video", source: "YouTube" },
+    ],
   },
   {
     id: "job-interview",
@@ -78,6 +91,11 @@ export const situations: Situation[] = [
       { sv: "Jag har jobbat som …", en: "I have worked as …" },
       { sv: "heltid / deltid", en: "full-time / part-time" },
       { sv: "Jag kan börja …", en: "I can start …" },
+    ],
+    listen: [
+      { title: "David går på arbetsintervju", url: "https://www.youtube.com/watch?v=3eCHpQEwPik", kind: "video", source: "YouTube" },
+      { title: "7 tips på en arbetsintervju (med undertexter)", url: "https://www.youtube.com/watch?v=Oj6kH4fxmRk", kind: "video", source: "YouTube" },
+      { title: "Förbered dig för anställningsintervjun – på lätt svenska", url: "https://arbetsformedlingen.se/play/podcast/ny-i-sverige-podden/forbered-dig-for-anstallningsintervjun-pa-latt-svenska", kind: "podcast", source: "Arbetsförmedlingen" },
     ],
     variantQuestion: "Choose a job",
     variants: [
@@ -180,6 +198,10 @@ export const situations: Situation[] = [
       { sv: "Hur ofta ska jag ta den?", en: "How often should I take it?" },
       { sv: "biverkningar", en: "side effects" },
       { sv: "Kan du rekommendera något?", en: "Can you recommend something?" },
+    ],
+    listen: [
+      { title: "På apoteket – läsa och förstå (SFI A/B)", url: "https://www.youtube.com/watch?v=EnURx4zC728", kind: "video", source: "YouTube" },
+      { title: "På apoteket: Jag behöver hjälp!", url: "https://small-talk-cafe-learn-swedish-in-minutes.castos.com/episodes/s1e4-pa-apoteket-jag-behover-hjalp", kind: "podcast", source: "Small Talk Café" },
     ],
     variantQuestion: "Why are you at the pharmacy?",
     variants: [

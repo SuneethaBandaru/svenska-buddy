@@ -98,16 +98,17 @@ describe("Chat with speech", () => {
     expect(utterance.lang).toBe("sv-SE");
     expect((utterance.voice as { name: string }).name).toMatch(/Sofie/);
     expect(screen.getByRole("button", { name: "Stop reading" })).toBeInTheDocument();
+    expect(screen.queryByText(/No Swedish voice was found/)).not.toBeInTheDocument();
   });
 
-  it("still plays audio when the computer has no Swedish voice", async () => {
+  it("still plays audio and suggests Edge when there is no Swedish voice", async () => {
     voices = [{ lang: "en-US", name: "Microsoft David" }];
     render(<Chat {...props} />);
     await userEvent.click(await screen.findByRole("button", { name: "Listen to this message" }));
     const utterance = speak.mock.calls[0][0] as FakeUtterance;
     expect(utterance.lang).toBe("sv-SE");
     expect(utterance.voice).toBeNull(); // the browser picks a voice for sv-SE
-    expect(screen.queryByText(/needs a Swedish voice/)).not.toBeInTheDocument();
+    expect(screen.getByText(/No Swedish voice was found/)).toHaveTextContent("Microsoft Edge");
   });
 
   it("puts what the user says into the text box so they can check it", async () => {

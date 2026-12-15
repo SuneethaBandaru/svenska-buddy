@@ -99,6 +99,11 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
           Read Buddy&apos;s answers out loud
         </label>
       )}
+      {voiceOut.noSwedishVoice && (
+        <p className="mb-3 rounded-xl bg-amber-50 p-3 text-amber-900">
+          No Swedish voice was found in this browser. For Swedish pronunciation, open the app in Microsoft Edge.
+        </p>
+      )}
 
       <div className="rounded-2xl border border-gray-200 bg-white shadow-sm">
         <ol ref={listRef} aria-live="polite" className="h-[55vh] min-h-80 space-y-4 overflow-y-auto p-5">

@@ -25,12 +25,15 @@ export function pickSwedishVoice(voices: SpeechSynthesisVoice[]) {
 export function useSpeak() {
   const supported = useBrowserSupport(hasSpeechSynthesis);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
+  const [noSwedishVoice, setNoSwedishVoice] = useState(false);
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
 
   useEffect(() => {
     if (!supported) return;
     const load = () => {
-      voiceRef.current = pickSwedishVoice(window.speechSynthesis.getVoices());
+      const voices = window.speechSynthesis.getVoices();
+      voiceRef.current = pickSwedishVoice(voices);
+      setNoSwedishVoice(voices.length > 0 && !voiceRef.current);
     };
     const timer = setTimeout(load, 0);
     window.speechSynthesis.addEventListener("voiceschanged", load);
@@ -63,7 +66,7 @@ export function useSpeak() {
     [supported]
   );
 
-  return { supported, speak, stop, speakingId };
+  return { supported, noSwedishVoice, speak, stop, speakingId };
 }
 
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };

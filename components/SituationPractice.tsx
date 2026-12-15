@@ -1,15 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { getSituation, resolveSituation } from "@/lib/situations";
 import Chat from "@/components/Chat";
 import ListenFirst from "@/components/ListenFirst";
+import { clearChat, loadChat } from "@/lib/saved-chat";
+
+const noSubscribe = () => () => {};
 
 export default function SituationPractice({ situationId }: { situationId: string }) {
+  const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
+  return <Practice key={`${situationId}-${inBrowser}`} situationId={situationId} inBrowser={inBrowser} />;
+}
+
+function Practice({ situationId, inBrowser }: { situationId: string; inBrowser: boolean }) {
   const base = getSituation(situationId)!;
-  const [variantId, setVariantId] = useState<string | undefined>(base.variants?.[0]?.id);
+  const [saved, setSaved] = useState(() => (inBrowser ? loadChat(situationId) : null));
+  const [variantId, setVariantId] = useState<string | undefined>(saved?.variantId ?? base.variants?.[0]?.id);
   const situation = resolveSituation(situationId, variantId)!;
+
+  function changeVariant(id: string) {
+    clearChat(situationId);
+    setSaved(null);
+    setVariantId(id);
+  }
 
   return (
     <>
@@ -32,7 +47,7 @@ export default function SituationPractice({ situationId }: { situationId: string
                         variantId === v.id ? "border-blue-700 bg-blue-50 text-blue-900" : "border-gray-200 hover:border-gray-400"
                       }`}>
                       <input type="radio" name="job" value={v.id} checked={variantId === v.id}
-                        onChange={() => setVariantId(v.id)} className="sr-only" />
+                        onChange={() => changeVariant(v.id)} className="sr-only" />
                       <span aria-hidden="true">{v.emoji}</span> {v.label}
                     </label>
                   ))}
@@ -63,7 +78,7 @@ export default function SituationPractice({ situationId }: { situationId: string
         </aside>
 
         <Chat key={situation.key} situationId={situationId} variantId={variantId}
-          starter={situation.starter} aiEmoji={situation.aiEmoji} />
+          starter={situation.starter} aiEmoji={situation.aiEmoji} saved={saved} />
       </div>
     </>
   );

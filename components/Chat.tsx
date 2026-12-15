@@ -3,22 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import Feedback from "@/components/Feedback";
 import type { Feedback as FeedbackType } from "@/lib/ai/feedback";
+import { clearChat, saveChat, type Message, type SavedChat } from "@/lib/saved-chat";
 import { useSpeak, useVoiceInput } from "@/lib/speech";
 
-type Message = { role: "user" | "assistant"; content: string };
+type Props = { situationId: string; variantId?: string; starter: string; aiEmoji: string; saved?: SavedChat | null };
 
-type Props = { situationId: string; variantId?: string; starter: string; aiEmoji: string };
-
-export default function Chat({ situationId, variantId, starter, aiEmoji }: Props) {
+export default function Chat({ situationId, variantId, starter, aiEmoji, saved }: Props) {
   const first: Message[] = [{ role: "assistant", content: starter }];
-  const [messages, setMessages] = useState<Message[]>(first);
-  const [input, setInput] = useState("");
+  // A message without an answer goes back to the text box, so the user can send it again
+  const last = saved?.messages.at(-1);
+  const unanswered = last?.role === "user" && !saved?.feedback ? last.content : "";
+  const [messages, setMessages] = useState<Message[]>(
+    saved ? (unanswered ? saved.messages.slice(0, -1) : saved.messages) : first
+  );
+  const [input, setInput] = useState(unanswered);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<FeedbackType | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackType | null>(saved?.feedback ?? null);
   const [autoRead, setAutoRead] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const newFeedback = useRef(false);
   const hasUserMessage = messages.some((m) => m.role === "user");
 
   const voiceOut = useSpeak();
@@ -30,7 +35,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
   }, [messages, loading]);
 
   useEffect(() => {
-    if (feedback) document.getElementById("feedback-title")?.focus();
+    if (feedback && newFeedback.current) document.getElementById("feedback-title")?.focus();
   }, [feedback]);
 
   async function post(url: string, body: object) {
@@ -53,12 +58,15 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
 
     const next: Message[] = [...messages, { role: "user", content: text }];
     setMessages(next);
+    saveChat(situationId, { variantId, messages: next, feedback: null });
     setInput("");
     setError(null);
     setLoading(true);
     try {
       const data = await post("/api/chat", { situationId, variantId, messages: next });
-      setMessages([...next, { role: "assistant", content: data.reply }]);
+      const answered: Message[] = [...next, { role: "assistant", content: data.reply }];
+      setMessages(answered);
+      saveChat(situationId, { variantId, messages: answered, feedback: null });
       if (autoRead) voiceOut.speak(data.reply, next.length);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -74,7 +82,9 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
     setLoading(true);
     try {
       const data = await post("/api/feedback", { situationId, variantId, messages });
+      newFeedback.current = true;
       setFeedback(data.feedback);
+      saveChat(situationId, { variantId, messages, feedback: data.feedback });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -84,7 +94,9 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
 
   function restart() {
     voiceOut.stop();
+    clearChat(situationId);
     setMessages(first);
+    setInput("");
     setFeedback(null);
     setError(null);
     setTimeout(() => inputRef.current?.focus(), 0);
@@ -174,6 +186,12 @@ export default function Chat({ situationId, variantId, starter, aiEmoji }: Props
             className="mt-4 w-full rounded-xl border-2 border-green-700 bg-white py-3 text-lg font-semibold text-green-800 hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:border-gray-300 disabled:text-gray-500">
             {loading && hasUserMessage ? "Please wait…" : "Finish and get feedback"}
           </button>
+          {hasUserMessage && (
+            <button type="button" onClick={restart} disabled={loading}
+              className="mt-3 rounded-lg px-2 py-1 font-medium text-blue-700 underline focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:text-gray-500">
+              Start over
+            </button>
+          )}
         </>
       ) : (
         <>

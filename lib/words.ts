@@ -9,7 +9,6 @@ export type SavedWord = {
 
 export type WordGroup = { situationId: string; title: string; emoji: string; words: SavedWord[] };
 
-/** Newest first. Rows without a date keep their order at the end. */
 export function sortNewestFirst<T extends { created_at?: string | null }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => {
     const ta = a.created_at ? Date.parse(a.created_at) : 0;
@@ -18,7 +17,6 @@ export function sortNewestFirst<T extends { created_at?: string | null }>(rows: 
   });
 }
 
-/** Groups saved words by the situation they came from, in the same order as the situations list. */
 export function groupWordsBySituation(words: SavedWord[]): WordGroup[] {
   const groups = new Map<string, WordGroup>();
 

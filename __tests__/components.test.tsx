@@ -8,7 +8,7 @@ import { groupWordsBySituation } from "@/lib/words";
 import { saveWord, deleteWord } from "@/app/words/actions";
 import { setLevel } from "@/app/profile/actions";
 
-// Server actions talk to Supabase, so we replace them with fakes in tests
+
 jest.mock("@/app/words/actions", () => ({
   saveWord: jest.fn(async () => ({ ok: true, message: "Saved" })),
   deleteWord: jest.fn(async () => ({ ok: true, message: "Removed" })),

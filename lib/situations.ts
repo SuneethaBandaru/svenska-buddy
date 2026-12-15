@@ -32,7 +32,6 @@ export type Situation = {
   usefulWords: { sv: string; en: string }[];
   variantQuestion?: string;
   variants?: Variant[];
-  /** Videos and podcasts to listen to before practising. They open on the other site. */
   listen?: ListenLink[];
 };
 

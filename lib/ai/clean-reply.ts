@@ -1,6 +1,3 @@
-// The AI model sometimes leaks its own planning notes (in English) into the answer,
-// for example: "We need to follow steps... The assistant should apologize."
-// This removes those notes so the user only sees what the role-play character says.
 
 const ENGLISH_WORDS = new Set([
   "the", "we", "need", "needs", "should", "must", "assistant", "user", "step", "steps",
@@ -11,7 +8,6 @@ const ENGLISH_WORDS = new Set([
 
 const SWEDISH_CHARS = /[åäöÅÄÖ]/;
 
-/** True when a sentence looks like English meta text rather than Swedish. */
 export function looksEnglish(sentence: string) {
   const words = sentence.toLowerCase().match(/[a-zåäö']+/g) ?? [];
   if (words.length < 3) return false; // short things like "Ha ha!" or "OK" are fine
@@ -23,11 +19,10 @@ export function looksEnglish(sentence: string) {
 
 export function cleanReply(text: string) {
   const withoutNotes = text
-    .replace(/<\|[^|]*\|>/g, "") // control tokens like <|return|>
-    .replace(/\((?:you can )?click[^)]*\)/gi, "") // "(You can click "Finish and get feedback")"
+    .replace(/<\|[^|]*\|>/g, "") 
+    .replace(/\((?:you can )?click[^)]*\)/gi, "")
     .trim();
 
-  // Split into sentences, also when there is no space after the dot ("goodbye.Utmärkt")
   const sentences = withoutNotes.match(/[^.!?]+[.!?]*/g) ?? [];
   return sentences
     .map((s) => s.trim())
@@ -35,4 +30,14 @@ export function cleanReply(text: string) {
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function limitToOneTurn(text: string) {
+  const sentences = text.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
+  const kept: string[] = [];
+  for (const sentence of sentences) {
+    kept.push(sentence);
+    if (sentence.endsWith("?") || kept.length === 4) break;
+  }
+  return kept.join(" ");
 }

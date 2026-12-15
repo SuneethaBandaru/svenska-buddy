@@ -14,7 +14,7 @@ export async function callGroq(
       model: "openai/gpt-oss-120b",
       reasoning_effort: "low",
       include_reasoning: false, // keep the model's thinking out of the answer
-      temperature: options.temperature ?? 0.7,
+      temperature: options.temperature ?? 0.5,
       max_tokens: 1500,
       messages,
     }),

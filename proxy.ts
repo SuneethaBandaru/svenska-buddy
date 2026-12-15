@@ -26,7 +26,6 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // Refreshes the session and tells us who is logged in
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
   const path = request.nextUrl.pathname;
@@ -35,7 +34,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (user && AUTH_PAGES.some((p) => path.startsWith(p))) {
-    return NextResponse.redirect(new URL("/practice", request.url));
+    return NextResponse.redirect(new URL("/", request.url));
   }
   return response;
 }

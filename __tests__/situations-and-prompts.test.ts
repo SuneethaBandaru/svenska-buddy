@@ -16,7 +16,7 @@ describe("situations", () => {
     const s = resolveSituation("job-interview", "developer")!;
     expect(s.key).toBe("job-interview:developer");
     expect(s.aiRole).toContain("Erik");
-    // variant words come first, then the shared words
+    
     expect(s.usefulWords[0].sv).toBe("Jag kan programmera i …");
     expect(s.usefulWords.some((w) => w.sv === "erfarenhet")).toBe(true);
   });
@@ -48,6 +48,12 @@ describe("prompts", () => {
     expect(prompt).toContain("1177");
     expect(prompt).toContain("Never give exact doses");
     doctor.steps.forEach((step) => expect(prompt).toContain(step));
+  });
+
+  it("tells the AI to play only its own role, one step at a time", () => {
+    const prompt = buildRolePrompt(doctor, "beginner");
+    expect(prompt).toContain("Do only ONE step per reply");
+    expect(prompt).toContain("Never write what the user says");
   });
 
   it("asks the feedback AI for JSON only", () => {

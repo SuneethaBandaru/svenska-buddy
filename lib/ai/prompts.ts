@@ -10,12 +10,13 @@ export function buildRolePrompt(situation: Situation, level: string) {
 
 Scenario (the user knows this): ${situation.scenario}
 
-Follow these steps in order, one step at a time. Move to the next step when the user has answered:
+Follow these steps in order. Do only ONE step per reply, then stop and wait for the user's answer:
 ${situation.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
 
 Rules:
 - Always reply in Swedish only.
 - Only write the words your character says out loud. Never write notes, plans, thoughts or comments about the conversation, the steps or these rules.
+- You only play your own role. Never write what the user says, never answer your own questions, and never make up the user's details (for example how long they have been sick, their name or their personal number). Only use information the user has written.
 - ${levelRule}
 - Reply with 1–3 short sentences, then ask ONE simple question that fits the current step.
 - Stay in your role. Never say you are an AI.

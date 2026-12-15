@@ -4,19 +4,14 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 const noSubscribe = () => () => {};
 
-/** True only in a browser that has the feature. False on the server, so there is no hydration mismatch. */
+
 function useBrowserSupport(check: () => boolean) {
   return useSyncExternalStore(noSubscribe, check, () => false);
 }
 
 const hasSpeechSynthesis = () => "speechSynthesis" in window;
 
-// ---------- Listen: the browser reads Swedish text out loud ----------
 
-/**
- * Picks the best Swedish voice on this computer, or null if there is none.
- * Natural / online voices (Microsoft Edge, Google in Chrome) sound much better than the old offline ones.
- */
 export function pickSwedishVoice(voices: SpeechSynthesisVoice[]) {
   const swedish = voices.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("sv"));
   if (swedish.length === 0) return null;
@@ -30,16 +25,13 @@ export function pickSwedishVoice(voices: SpeechSynthesisVoice[]) {
 export function useSpeak() {
   const supported = useBrowserSupport(hasSpeechSynthesis);
   const [speakingId, setSpeakingId] = useState<number | null>(null);
-  const [hasSwedishVoice, setHasSwedishVoice] = useState(false);
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
 
   useEffect(() => {
     if (!supported) return;
     const load = () => {
       voiceRef.current = pickSwedishVoice(window.speechSynthesis.getVoices());
-      setHasSwedishVoice(!!voiceRef.current);
     };
-    // Voices load slowly in some browsers, so we also listen for "voiceschanged"
     const timer = setTimeout(load, 0);
     window.speechSynthesis.addEventListener("voiceschanged", load);
     return () => {
@@ -61,9 +53,7 @@ export function useSpeak() {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "sv-SE";
-      utterance.rate = 0.9; // a little slower for learners
-      // Use the best Swedish voice if the computer has one.
-      // If not, the browser chooses a voice for "sv-SE" by itself.
+      utterance.rate = 0.9;
       if (voiceRef.current) utterance.voice = voiceRef.current;
       utterance.onend = () => setSpeakingId((cur) => (cur === id ? null : cur));
       utterance.onerror = () => setSpeakingId((cur) => (cur === id ? null : cur));
@@ -73,10 +63,8 @@ export function useSpeak() {
     [supported]
   );
 
-  return { supported, hasSwedishVoice, speak, stop, speakingId };
+  return { supported, speak, stop, speakingId };
 }
-
-// ---------- Speak: the user answers with their voice ----------
 
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } };
 type RecognitionEvent = { resultIndex: number; results: ArrayLike<RecognitionResult> };
@@ -107,10 +95,6 @@ export function voiceErrorMessage(code: string) {
   return "Voice input did not work. You can write your answer instead.";
 }
 
-/**
- * Listens to the microphone in Swedish.
- * onText gets the text heard so far, so the user can check and change it before sending.
- */
 export function useVoiceInput(onText: (text: string) => void) {
   const supported = useBrowserSupport(() => !!getRecognition());
   const [listening, setListening] = useState(false);

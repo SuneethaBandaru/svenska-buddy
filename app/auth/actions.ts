@@ -14,7 +14,7 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "Wrong email or password. Please try again." };
 
-  redirect("/practice");
+  redirect("/");
 }
 
 export async function signup(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -32,7 +32,7 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   });
   if (error) return { error: error.message };
 
-  redirect("/practice");
+  redirect("/");
 }
 
 export async function logout() {

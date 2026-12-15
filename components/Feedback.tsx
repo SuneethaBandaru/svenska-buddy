@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Feedback as FeedbackType } from "@/lib/ai/feedback";
 import { saveWord } from "@/app/words/actions";
+import Celebration from "@/components/Celebration";
 
 export default function Feedback({ feedback, situationId }: { feedback: FeedbackType; situationId: string }) {
   const [saved, setSaved] = useState<Record<string, string>>({});
@@ -16,7 +17,8 @@ export default function Feedback({ feedback, situationId }: { feedback: Feedback
   }
 
   return (
-    <section aria-labelledby="feedback-title" className="mt-6 rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-sm">
+    <section aria-labelledby="feedback-title" className="relative mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-sm">
+      {feedback.goalReached && <Celebration />}
       <h2 id="feedback-title" tabIndex={-1} className="text-2xl font-bold focus:outline-none">Your feedback</h2>
       <p className="mt-2 text-lg">{feedback.summary}</p>
       <p className={`mt-3 inline-block rounded-full px-4 py-1 font-semibold ${feedback.goalReached ? "bg-green-100 text-green-900" : "bg-amber-100 text-amber-900"}`}>

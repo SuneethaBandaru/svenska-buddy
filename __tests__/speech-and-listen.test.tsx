@@ -8,7 +8,7 @@ import { pickSwedishVoice, voiceErrorMessage } from "@/lib/speech";
 
 jest.mock("@/app/words/actions", () => ({ saveWord: jest.fn() }));
 
-// ---- fake browser speech APIs (jsdom does not have them) ----
+
 const speak = jest.fn();
 const cancel = jest.fn();
 let voices: { lang: string; name: string }[] = [];

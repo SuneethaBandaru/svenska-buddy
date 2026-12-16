@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { resolveSituation } from "@/lib/situations";
+import { getText } from "@/lib/i18n/server";
 import { buildRolePrompt } from "@/lib/ai/prompts";
 import { callGroq, type ChatMessage } from "@/lib/ai/groq";
 import { cleanReply, limitToOneTurn } from "@/lib/ai/clean-reply";
@@ -9,11 +10,12 @@ const MAX_MESSAGES = 20;
 const MAX_LENGTH = 500;
 
 export async function POST(request: Request) {
+  const t = await getText();
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub;
   if (!userId)
-    return NextResponse.json({ error: "Please log in." }, { status: 401 });
+    return NextResponse.json({ error: t.common.pleaseLogIn }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const situation = resolveSituation(
@@ -21,7 +23,7 @@ export async function POST(request: Request) {
     String(body?.variantId ?? ""),
   );
   if (!situation)
-    return NextResponse.json({ error: "Unknown situation." }, { status: 400 });
+    return NextResponse.json({ error: t.chat.unknownSituation }, { status: 400 });
 
   const history: ChatMessage[] = (
     Array.isArray(body?.messages) ? body.messages : []
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
 
   if (history.length === 0 || history[history.length - 1].role !== "user") {
     return NextResponse.json(
-      { error: "Please write a message." },
+      { error: t.chat.writeMessage },
       { status: 400 },
     );
   }
@@ -69,8 +71,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: busy
-          ? "The AI is busy. Please wait a moment and try again."
-          : "Something went wrong. Please try again.",
+          ? t.chat.busy
+          : t.common.tryAgain,
       },
       { status: busy ? 429 : 500 },
     );

@@ -1,4 +1,6 @@
 import { getSituation, situations } from "@/lib/situations";
+import { situationText } from "@/lib/i18n/situations";
+import { text, type Lang } from "@/lib/i18n/text";
 
 export type SavedWord = {
   word: string;
@@ -17,14 +19,14 @@ export function sortNewestFirst<T extends { created_at?: string | null }>(rows: 
   });
 }
 
-export function groupWordsBySituation(words: SavedWord[]): WordGroup[] {
+export function groupWordsBySituation(words: SavedWord[], lang: Lang = "en"): WordGroup[] {
   const groups = new Map<string, WordGroup>();
 
   for (const w of sortNewestFirst(words)) {
     const id = (w.situation ?? "").split(":")[0] || "other";
     if (!groups.has(id)) {
       const s = getSituation(id);
-      groups.set(id, { situationId: id, title: s?.title ?? "Other words", emoji: s?.emoji ?? "📚", words: [] });
+      groups.set(id, { situationId: id, title: situationText(id, undefined, lang)?.title ?? text[lang].words.other, emoji: s?.emoji ?? "📚", words: [] });
     }
     groups.get(id)!.words.push(w);
   }

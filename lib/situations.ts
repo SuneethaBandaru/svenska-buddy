@@ -214,8 +214,8 @@ export const situations: Situation[] = [
         userGoal: "Pick up your prescribed medicine, show ID, and understand how to take it.",
         steps: [
           "Ask how you can help",
-          "Ask for the user's ID card (legitimation) or personnummer to find the e-prescription",
-          "Say you found the prescription, name the medicine type in general terms (for example 'antibiotika'), and ask if this is the first time they take it",
+          "Ask for the user's ID card (say 'din legitimation') or personnummer (say 'ditt personnummer') to find the e-prescription",
+          "Say you found the prescription, name the medicine type in general terms (for example 'Det är antibiotika', without 'en' or 'ett'), and ask if this is the first time they take it",
           "Explain in general that they should take it exactly as the doctor wrote on the label, and ask if they have questions",
           "Tell the price in general terms, ask how they want to pay (kort eller Swish), then say goodbye",
         ],

@@ -1,14 +1,13 @@
-export const levels = [
-  { id: "beginner", label: "Beginner", hint: "Very simple Swedish, short sentences (about SFI B–C)" },
-  { id: "intermediate", label: "Intermediate", hint: "Normal everyday Swedish (about SFI C–D)" },
-] as const;
+import { text, type Lang } from "@/lib/i18n/text";
 
-export type Level = (typeof levels)[number]["id"];
+export const levels = ["beginner", "intermediate"] as const;
+
+export type Level = (typeof levels)[number];
 
 export function isLevel(value: unknown): value is Level {
-  return levels.some((l) => l.id === value);
+  return levels.some((l) => l === value);
 }
 
-export function levelLabel(value: unknown) {
-  return levels.find((l) => l.id === value)?.label ?? "Beginner";
+export function levelLabel(value: unknown, lang: Lang = "en") {
+  return text[lang].level[isLevel(value) ? value : "beginner"].label;
 }

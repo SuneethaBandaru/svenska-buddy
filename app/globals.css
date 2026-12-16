@@ -44,14 +44,6 @@ body {
   animation-delay: calc(var(--delay, 0s) + 1.3s);
 }
 
-.confetti-fall {
-  position: absolute;
-  top: -12px;
-  animation: confetti 2.6s ease-in forwards;
-  animation-delay: var(--delay, 0s);
-  opacity: 0;
-}
-
 .fade-up {
   animation: fade-up 0.8s ease-out both;
   animation-delay: var(--delay, 0s);
@@ -80,17 +72,6 @@ body {
   }
 }
 
-@keyframes confetti {
-  0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--x, 0px), 320px) rotate(var(--r, 360deg));
-  }
-}
-
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -114,8 +95,5 @@ body {
   .burst-float,
   .fade-up {
     animation: none;
-  }
-  .confetti-fall {
-    display: none;
   }
 }

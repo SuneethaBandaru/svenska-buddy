@@ -47,16 +47,11 @@ describe("Hero animation", () => {
   });
 });
 
-describe("Celebration", () => {
-  const base = { summary: "Bra!", goodThings: [], corrections: [], newWords: [] };
-
-  it("shows confetti when the goal is reached", () => {
-    render(<Feedback feedback={{ ...base, goalReached: true }} situationId="doctor" />);
-    expect(screen.getByTestId("celebration")).toHaveAttribute("aria-hidden", "true");
-  });
-
-  it("shows no confetti when the goal is not reached", () => {
-    render(<Feedback feedback={{ ...base, goalReached: false }} situationId="doctor" />);
+describe("Feedback", () => {
+  it("shows that the goal is reached without any animation", () => {
+    const feedback = { summary: "Bra!", goalReached: true, goodThings: [], corrections: [], newWords: [] };
+    render(<Feedback feedback={feedback} situationId="doctor" />);
+    expect(screen.getByText("You reached the goal!")).toBeInTheDocument();
     expect(screen.queryByTestId("celebration")).not.toBeInTheDocument();
   });
 });

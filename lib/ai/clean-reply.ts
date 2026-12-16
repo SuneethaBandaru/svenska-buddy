@@ -17,25 +17,36 @@ export function looksEnglish(sentence: string) {
   return ratio >= 0.3;
 }
 
-export function cleanReply(text: string) {
-  const withoutNotes = text
-    .replace(/<\|[^|]*\|>/g, "") 
-    .replace(/\((?:you can )?click[^)]*\)/gi, "")
-    .trim();
+const DRAFT_LINE = /\s*(?:-{2,}|—{2,}|\*{3,}|_{3,}|={3,})\s*/;
 
-  const sentences = withoutNotes.match(/[^.!?]+[.!?]*/g) ?? [];
-  return sentences
-    .map((s) => s.trim())
-    .filter((s) => s && !looksEnglish(s))
+const LAUGH = /^(?:ha[\s,-]*){2,}[.!?…]*$/i;
+
+function splitSentences(text: string) {
+  const sentences = text.match(/(?:[^.!?…]|[.!?…](?=\d))+[.!?…]*/g) ?? [];
+  return sentences.map((s) => s.trim()).filter(Boolean);
+}
+
+function cleanPart(text: string) {
+  return splitSentences(text)
+    .filter((s) => !LAUGH.test(s) && !looksEnglish(s))
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+export function cleanReply(text: string) {
+  const withoutNotes = text
+    .replace(/<\|[^|]*\|>/g, "")
+    .replace(/\((?:you can )?click[^)]*\)/gi, "")
+    .trim();
+
+ 
+  return withoutNotes.split(DRAFT_LINE).map(cleanPart).filter(Boolean).at(-1) ?? "";
+}
+
 export function limitToOneTurn(text: string) {
-  const sentences = text.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
   const kept: string[] = [];
-  for (const sentence of sentences) {
+  for (const sentence of splitSentences(text)) {
     kept.push(sentence);
     if (sentence.endsWith("?") || kept.length === 4) break;
   }

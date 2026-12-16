@@ -4,19 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { situations } from "@/lib/situations";
 import HeroBurst from "@/components/HeroBurst";
 import Fireworks from "@/components/Fireworks";
-
-const features = [
-  { emoji: "🎭", title: "Real role-play", text: "Talk to a nurse, a manager or a pharmacist who stays in their role." },
-  { emoji: "📝", title: "Friendly feedback", text: "See what you did well and 2–3 simple tips. No grades, no stress." },
-  { emoji: "🔊", title: "Listen and speak", text: "Hear every answer in Swedish and reply with your voice or by typing." },
-  { emoji: "📚", title: "Your word bank", text: "Save new words from each conversation and review them later." },
-];
-
-const steps = [
-  { title: "Choose a situation", text: "Pick an everyday situation and your level: beginner or intermediate." },
-  { title: "Chat in Swedish", text: "Your AI partner uses simple Swedish and follows the steps of a real conversation." },
-  { title: "Get feedback", text: "Finish the chat, read your tips and save the new words you learned." },
-];
+import { getLang } from "@/lib/i18n/server";
+import { situationText } from "@/lib/i18n/situations";
+import { text } from "@/lib/i18n/text";
 
 const primary =
   "inline-block rounded-xl bg-sweden-yellow px-6 py-3 text-lg font-bold text-sweden-navy shadow-md transition hover:-translate-y-0.5 hover:bg-yellow-300 focus:outline-none focus:ring-4 focus:ring-white/70";
@@ -27,6 +17,8 @@ export default async function Home() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const loggedIn = !!data?.claims;
+  const lang = await getLang();
+  const t = text[lang];
 
   let name: string | null = null;
   if (loggedIn) {
@@ -43,7 +35,7 @@ export default async function Home() {
           <div data-fireworks-avoid className="fade-up relative z-10">
             {loggedIn && (
               <p className="mb-5 text-2xl font-bold md:text-3xl">
-                <span lang="sv">Hej {name ?? "där"}</span>, welcome to{" "}
+                <span lang="sv">Hej {name ?? "där"}</span>, {t.home.welcome}{" "}
                 <span className="text-sweden-yellow">Svenska Buddy</span>! <span aria-hidden="true">👋</span>
               </p>
             )}
@@ -51,19 +43,18 @@ export default async function Home() {
               Våga prata svenska!
             </p>
             <h1 id="hero-title" className="mt-4 text-4xl font-extrabold leading-tight md:text-6xl">
-              Practise everyday Swedish in a <span className="text-sweden-yellow">safe place</span>
+              {t.home.title} <span className="text-sweden-yellow">{t.home.titleEnd}</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-blue-50">
-              Svenska Buddy helps people who are new in Sweden practise real conversations before they
-              meet them in real life. Chat with an AI partner, get friendly tips and grow your word bank.
+              {t.home.intro}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {loggedIn ? (
-                <Link href="/practice" className={primary}>Start practising</Link>
+                <Link href="/practice" className={primary}>{t.common.startPractising}</Link>
               ) : (
                 <>
-                  <Link href="/signup" className={primary}>Create a free account</Link>
-                  <Link href="/login" className={secondary}>Log in</Link>
+                  <Link href="/signup" className={primary}>{t.home.createAccount}</Link>
+                  <Link href="/login" className={secondary}>{t.nav.logIn}</Link>
                 </>
               )}
             </div>
@@ -99,12 +90,12 @@ export default async function Home() {
         </svg>
       </section>
       <section id="about" aria-labelledby="features-title" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-12">
-        <h2 id="features-title" className="text-center text-3xl font-bold md:text-4xl">Why Svenska Buddy?</h2>
+        <h2 id="features-title" className="text-center text-3xl font-bold md:text-4xl">{t.home.whyTitle}</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-lg text-gray-700">
-          In Swedish class you learn grammar and words. Here you practise using them in real conversations.
+          {t.home.whyText}
         </p>
         <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((f) => (
+          {t.home.features.map((f) => (
             <li key={f.title}
               className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
               <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-2xl">{f.emoji}</span>
@@ -116,15 +107,15 @@ export default async function Home() {
       </section>
       <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24 bg-white py-16">
         <div className="mx-auto max-w-6xl px-6">
-          <h2 id="how-title" className="text-center text-3xl font-bold md:text-4xl">How it works</h2>
+          <h2 id="how-title" className="text-center text-3xl font-bold md:text-4xl">{t.home.howTitle}</h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
-            {steps.map((s, i) => (
+            {t.home.steps.map((s, i) => (
               <li key={s.title} className="text-center">
                 <span aria-hidden="true"
                   className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sweden-blue text-2xl font-extrabold text-sweden-yellow">
                   {i + 1}
                 </span>
-                <h3 className="mt-4 text-xl font-semibold"><span className="sr-only">Step {i + 1}: </span>{s.title}</h3>
+                <h3 className="mt-4 text-xl font-semibold"><span className="sr-only">{t.home.step} {i + 1}: </span>{s.title}</h3>
                 <p className="mx-auto mt-2 max-w-xs text-gray-700">{s.text}</p>
               </li>
             ))}
@@ -132,7 +123,7 @@ export default async function Home() {
         </div>
       </section>
       <section id="situations" aria-labelledby="situations-title" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
-        <h2 id="situations-title" className="text-center text-3xl font-bold md:text-4xl">Situations you can practise</h2>
+        <h2 id="situations-title" className="text-center text-3xl font-bold md:text-4xl">{t.home.situationsTitle}</h2>
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
           {situations.map((s) => (
             <li key={s.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -140,8 +131,8 @@ export default async function Home() {
                 {s.emoji}
               </div>
               <div className="p-6">
-                <h3 className="text-xl font-semibold">{s.title}</h3>
-                <p className="mt-2 text-gray-700">{s.description}</p>
+                <h3 className="text-xl font-semibold">{situationText(s.id, undefined, lang)!.title}</h3>
+                <p className="mt-2 text-gray-700">{situationText(s.id, undefined, lang)!.description}</p>
               </div>
             </li>
           ))}
@@ -150,14 +141,14 @@ export default async function Home() {
       <section aria-labelledby="cta-title" className="px-6 pb-16">
         <div className="mx-auto max-w-5xl rounded-3xl bg-gradient-to-r from-sweden-blue to-sweden-navy px-8 py-12 text-center text-white shadow-lg">
           <h2 id="cta-title" className="text-3xl font-bold">
-            Ready to say <span lang="sv" className="text-sweden-yellow">“Hej”</span>?
+            {t.home.readyToSay} <span lang="sv" className="text-sweden-yellow">“Hej”</span>?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-lg text-blue-50">
-            Start with one short conversation, and practise as many times as you want.
+            {t.home.readyText}
           </p>
           <div className="mt-6">
             <Link href={loggedIn ? "/practice" : "/signup"} className={primary}>
-              {loggedIn ? "Go to practice" : "Start for free"}
+              {loggedIn ? t.home.goToPractice : t.home.startFree}
             </Link>
           </div>
         </div>

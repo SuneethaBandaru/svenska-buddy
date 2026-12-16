@@ -3,14 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Feedback from "@/components/Feedback";
 import type { Feedback as FeedbackType } from "@/lib/ai/feedback";
+import { useLanguage } from "@/components/LanguageProvider";
+import { chatStatus } from "@/lib/goodbye";
 import { clearChat, saveChat, type Message, type SavedChat } from "@/lib/saved-chat";
 import { useSpeak, useVoiceInput } from "@/lib/speech";
 
 type Props = { situationId: string; variantId?: string; starter: string; aiEmoji: string; saved?: SavedChat | null };
 
 export default function Chat({ situationId, variantId, starter, aiEmoji, saved }: Props) {
+  const { lang, t } = useLanguage();
   const first: Message[] = [{ role: "assistant", content: starter }];
-  // A message without an answer goes back to the text box, so the user can send it again
+  
   const last = saved?.messages.at(-1);
   const unanswered = last?.role === "user" && !saved?.feedback ? last.content : "";
   const [messages, setMessages] = useState<Message[]>(
@@ -22,12 +25,16 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
   const [feedback, setFeedback] = useState<FeedbackType | null>(saved?.feedback ?? null);
   const [autoRead, setAutoRead] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const finishRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const newFeedback = useRef(false);
   const hasUserMessage = messages.some((m) => m.role === "user");
 
+  const status = chatStatus(messages);
+  const ended = status === "ended";
+
   const voiceOut = useSpeak();
-  const voiceIn = useVoiceInput((text) => setInput(text));
+  const voiceIn = useVoiceInput((text) => setInput(text), lang);
   const canListen = voiceOut.supported;
 
   useEffect(() => {
@@ -38,6 +45,11 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
     if (feedback && newFeedback.current) document.getElementById("feedback-title")?.focus();
   }, [feedback]);
 
+ 
+  useEffect(() => {
+    if (ended && !loading && !feedback) finishRef.current?.focus();
+  }, [ended, loading, feedback]);
+
   async function post(url: string, body: object) {
     const res = await fetch(url, {
       method: "POST",
@@ -45,14 +57,14 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+    if (!res.ok) throw new Error(data.error ?? t.common.somethingWrong);
     return data;
   }
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const text = input.trim();
-    if (!text || loading || feedback) return;
+    if (!text || loading || feedback || ended) return;
     if (voiceIn.listening) voiceIn.stop();
     voiceOut.stop();
 
@@ -69,7 +81,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
       saveChat(situationId, { variantId, messages: answered, feedback: null });
       if (autoRead) voiceOut.speak(data.reply, next.length);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t.common.somethingWrong);
     } finally {
       setLoading(false);
       inputRef.current?.focus();
@@ -86,7 +98,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
       setFeedback(data.feedback);
       saveChat(situationId, { variantId, messages, feedback: data.feedback });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t.common.somethingWrong);
     } finally {
       setLoading(false);
     }
@@ -103,17 +115,17 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
   }
 
   return (
-    <section aria-label="Conversation" className="min-w-0">
+    <section aria-label={t.chat.conversation} className="min-w-0">
       {canListen && (
         <label className="mb-3 inline-flex cursor-pointer items-center gap-2 font-medium">
           <input type="checkbox" checked={autoRead} onChange={(e) => setAutoRead(e.target.checked)}
             className="h-4 w-4 accent-blue-700" />
-          Read Buddy&apos;s answers out loud
+          {t.chat.readAloud}
         </label>
       )}
       {voiceOut.noSwedishVoice && (
         <p className="mb-3 rounded-xl bg-amber-50 p-3 text-amber-900">
-          No Swedish voice was found in this browser. For Swedish pronunciation, open the app in Microsoft Edge.
+          {t.chat.noSwedishVoice}
         </p>
       )}
 
@@ -121,7 +133,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
         <ol ref={listRef} aria-live="polite" className="h-[55vh] min-h-80 space-y-4 overflow-y-auto p-5">
           {messages.map((m, i) => (
             <li key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-              <span className="sr-only">{m.role === "user" ? "You said:" : "Buddy said:"}</span>
+              <span className="sr-only">{m.role === "user" ? t.chat.youSaid : t.chat.buddySaid}</span>
               {m.role === "assistant" && <span aria-hidden="true" className="mr-2 mt-1 text-2xl">{aiEmoji}</span>}
               <div className="flex max-w-[80%] flex-col items-start gap-1">
                 <p lang="sv"
@@ -133,20 +145,20 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
                 {m.role === "assistant" && canListen && (
                   <button type="button"
                     onClick={() => (voiceOut.speakingId === i ? voiceOut.stop() : voiceOut.speak(m.content, i))}
-                    aria-label={voiceOut.speakingId === i ? "Stop reading" : "Listen to this message"}
+                    aria-label={voiceOut.speakingId === i ? t.chat.stopLabel : t.chat.listenLabel}
                     className="rounded-lg px-2 py-1 text-sm font-medium text-blue-800 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600">
-                    <span aria-hidden="true">{voiceOut.speakingId === i ? "⏹ Stop" : "🔊 Listen"}</span>
+                    <span aria-hidden="true">{voiceOut.speakingId === i ? `⏹ ${t.chat.stop}` : `🔊 ${t.chat.listen}`}</span>
                   </button>
                 )}
               </div>
             </li>
           ))}
-          {loading && !feedback && hasUserMessage && <li className="text-gray-600">Buddy is thinking…</li>}
+          {loading && !feedback && hasUserMessage && <li className="text-gray-600">{t.chat.thinking}</li>}
         </ol>
 
-        {!feedback && (
+        {!feedback && !ended && (
           <form onSubmit={send} className="flex flex-wrap gap-3 border-t border-gray-200 p-4 sm:flex-nowrap">
-            <label htmlFor="message" className="sr-only">Write your answer in Swedish</label>
+            <label htmlFor="message" className="sr-only">{t.chat.inputLabel}</label>
             <textarea id="message" ref={inputRef} rows={2} value={input} lang="sv"
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) send(e); }}
@@ -155,7 +167,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
             {voiceIn.supported && (
               <button type="button" onClick={voiceIn.listening ? voiceIn.stop : voiceIn.start}
                 disabled={loading} aria-pressed={voiceIn.listening}
-                aria-label="Answer with your voice"
+                aria-label={t.chat.voiceLabel}
                 className={`rounded-xl border-2 px-4 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-60 ${
                   voiceIn.listening ? "border-red-700 bg-red-50 text-red-800" : "border-blue-700 bg-white text-blue-700 hover:bg-blue-50"
                 }`}>
@@ -164,15 +176,15 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
             )}
             <button type="submit" disabled={loading || !input.trim()}
               className="rounded-xl bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-60">
-              Send
+              {t.chat.send}
             </button>
           </form>
         )}
       </div>
 
-      <p aria-live="polite" className="sr-only">{voiceIn.listening ? "Listening. Speak in Swedish now." : ""}</p>
+      <p aria-live="polite" className="sr-only">{voiceIn.listening ? t.chat.listeningStatus : ""}</p>
       {voiceIn.listening && (
-        <p className="mt-3 text-gray-700">Listening… speak in Swedish. Check the text, then click Send.</p>
+        <p className="mt-3 text-gray-700">{t.chat.listeningHelp}</p>
       )}
       {voiceIn.error && <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-4 text-amber-900">{voiceIn.error}</p>}
       {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
@@ -180,16 +192,19 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
       {!feedback ? (
         <>
           {hasUserMessage && (
-            <p className="mt-3 text-gray-700">When the conversation is finished, click the button below to get feedback.</p>
+            <p role="status"
+              className={status === "open" ? "mt-3 text-gray-700" : "mt-3 rounded-xl bg-green-50 p-4 font-medium text-green-900"}>
+              {ended ? t.chat.ended : status === "goodbye" ? t.chat.goodbyeHint : t.chat.finishHint}
+            </p>
           )}
-          <button onClick={finish} disabled={loading || !hasUserMessage}
+          <button ref={finishRef} onClick={finish} disabled={loading || !hasUserMessage}
             className="mt-4 w-full rounded-xl border-2 border-green-700 bg-white py-3 text-lg font-semibold text-green-800 hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-600 disabled:border-gray-300 disabled:text-gray-500">
-            {loading && hasUserMessage ? "Please wait…" : "Finish and get feedback"}
+            {loading && hasUserMessage ? t.chat.wait : t.chat.finish}
           </button>
           {hasUserMessage && (
             <button type="button" onClick={restart} disabled={loading}
               className="mt-3 rounded-lg px-2 py-1 font-medium text-blue-700 underline focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:text-gray-500">
-              Start over
+              {t.chat.startOver}
             </button>
           )}
         </>
@@ -198,7 +213,7 @@ export default function Chat({ situationId, variantId, starter, aiEmoji, saved }
           <Feedback feedback={feedback} situationId={situationId} />
           <button onClick={restart}
             className="mt-4 rounded-xl bg-blue-700 px-6 py-3 text-lg font-semibold text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2">
-            Practise again
+            {t.chat.again}
           </button>
         </>
       )}

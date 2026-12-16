@@ -1,5 +1,6 @@
 import type { Situation } from "@/lib/situations";
 import { buildFeedbackPrompt } from "@/lib/ai/prompts";
+import { text as appText, type Lang } from "@/lib/i18n/text";
 import { callGroq, type ChatMessage } from "@/lib/ai/groq";
 
 export type Feedback = {
@@ -8,19 +9,20 @@ export type Feedback = {
   goodThings: string[];
   corrections: { original: string; better: string; explanation: string }[];
   newWords: { word: string; meaning: string }[];
+  lang?: Lang; 
 };
 
 const text = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 const normalize = (s: string) => s.toLowerCase().replace(/[\s.,!?]/g, "");
 
-export function cleanFeedback(raw: unknown, userText: string): Feedback {
+export function cleanFeedback(raw: unknown, userText: string, lang: Lang = "en"): Feedback {
   const r = (raw ?? {}) as Record<string, unknown>;
   const list = (v: unknown) => (Array.isArray(v) ? v : []);
   const lowerUser = userText.toLowerCase();
 
   return {
-    summary: text(r.summary) || "Good job practising! Keep going.",
+    summary: text(r.summary) || appText[lang].feedback.defaultSummary,
     goalReached: r.goalReached === true,
     goodThings: list(r.goodThings).map((g) => text(g, 150)).filter(Boolean).slice(0, 3),
     corrections: list(r.corrections)
@@ -49,17 +51,17 @@ function parseJson(reply: string): unknown {
   }
 }
 
-export async function getFeedback(situation: Situation, level: string, messages: ChatMessage[]) {
+export async function getFeedback(situation: Situation, level: string, messages: ChatMessage[], lang: Lang = "en") {
   const chat = messages.map((m) => `${m.role === "user" ? "USER" : "ASSISTANT"}: ${m.content}`).join("\n");
   const userText = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
 
   const reply = await callGroq(
     [
-      { role: "system", content: buildFeedbackPrompt(situation, level) },
+      { role: "system", content: buildFeedbackPrompt(situation, level, lang) },
       { role: "user", content: `Here is the chat:\n\n${chat}` },
     ],
     { temperature: 0.2 }
   );
 
-  return cleanFeedback(parseJson(reply), userText);
+  return { ...cleanFeedback(parseJson(reply), userText, lang), lang };
 }

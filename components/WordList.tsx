@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { deleteWord } from "@/app/words/actions";
+import { useLanguage } from "@/components/LanguageProvider";
 import type { WordGroup } from "@/lib/words";
 
 export default function WordList({ groups }: { groups: WordGroup[] }) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [removed, setRemoved] = useState<string[]>([]);
   const [announce, setAnnounce] = useState("");
@@ -30,7 +32,7 @@ export default function WordList({ groups }: { groups: WordGroup[] }) {
       const res = await deleteWord(word);
       if (res.ok) {
         setRemoved((r) => [...r, word]);
-        setAnnounce(`${word} removed from your word bank`);
+        setAnnounce(t.words.removed(word));
       } else {
         setError(res.message);
       }
@@ -40,14 +42,14 @@ export default function WordList({ groups }: { groups: WordGroup[] }) {
   return (
     <div>
       <div className="max-w-md">
-        <label htmlFor="word-search" className="mb-1 block font-medium">Search your words</label>
+        <label htmlFor="word-search" className="mb-1 block font-medium">{t.words.search}</label>
         <input id="word-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Swedish or English…"
+          placeholder={t.words.placeholder}
           className="w-full rounded-lg border border-gray-400 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600" />
       </div>
 
       <p aria-live="polite" className="mt-3 text-gray-700">
-        {count} {count === 1 ? "word" : "words"}{q ? ` match "${query.trim()}"` : ""}
+        {t.words.count(count)}{q ? t.words.matching(query.trim()) : ""}
       </p>
       {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-4 text-red-800">{error}</p>}
 
@@ -62,12 +64,12 @@ export default function WordList({ groups }: { groups: WordGroup[] }) {
                 className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                 <span>
                   <span lang="sv" className="block text-lg font-semibold">{w.word}</span>
-                  <span className="text-gray-700">{w.meaning}</span>
+                  <span lang="en" className="text-gray-700">{w.meaning}</span>
                 </span>
                 <button type="button" onClick={() => handleDelete(w.word)} disabled={pending}
-                  aria-label={`Remove ${w.word} from word bank`}
+                  aria-label={t.words.removeWord(w.word)}
                   className="shrink-0 rounded-lg border border-gray-400 px-3 py-1.5 font-medium text-gray-800 hover:border-red-700 hover:text-red-800 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-60">
-                  Remove
+                  {t.words.remove}
                 </button>
               </li>
             ))}

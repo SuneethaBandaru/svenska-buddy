@@ -1,5 +1,7 @@
 import { situations } from "@/lib/situations";
 import { sortNewestFirst } from "@/lib/words";
+import { situationText } from "@/lib/i18n/situations";
+import { text, type Lang } from "@/lib/i18n/text";
 
 export type ConversationRow = {
   situation: string | null;
@@ -17,9 +19,9 @@ export type ProgressSummary = {
   recent: { title: string; emoji: string; variant?: string; goalReached: boolean; date: string | null }[];
 };
 
-export function summarizeProgress(rows: ConversationRow[]): ProgressSummary {
+export function summarizeProgress(rows: ConversationRow[], lang: Lang = "en"): ProgressSummary {
   const perSituation: SituationStat[] = situations.map((s) => ({
-    id: s.id, title: s.title, emoji: s.emoji, sessions: 0, goals: 0,
+    id: s.id, title: situationText(s.id, undefined, lang)!.title, emoji: s.emoji, sessions: 0, goals: 0,
   }));
 
   let goalsReached = 0;
@@ -36,9 +38,10 @@ export function summarizeProgress(rows: ConversationRow[]): ProgressSummary {
   const recent = sortNewestFirst(rows).slice(0, 5).map((row) => {
     const [id, variantId] = (row.situation ?? "").split(":");
     const s = situations.find((x) => x.id === id);
-    const variant = s?.variants?.find((v) => v.id === variantId)?.label;
+    const shown = situationText(id, variantId, lang);
+    const variant = s?.variants?.some((v) => v.id === variantId) ? shown?.variantLabel : undefined;
     return {
-      title: s?.title ?? "Practice",
+      title: shown?.title ?? text[lang].progress.practice,
       emoji: s?.emoji ?? "💬",
       variant,
       goalReached: row.feedback?.goalReached === true,
@@ -49,9 +52,9 @@ export function summarizeProgress(rows: ConversationRow[]): ProgressSummary {
   return { total: rows.length, goalsReached, perSituation, recent };
 }
 
-export function formatDate(iso: string | null) {
+export function formatDate(iso: string | null, lang: Lang = "en") {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Stockholm" });
+  return d.toLocaleDateString(lang === "sv" ? "sv-SE" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Stockholm" });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { text, type Lang } from "@/lib/i18n/text";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const noSubscribe = () => () => {};
@@ -90,15 +91,16 @@ function getRecognition(): RecognitionConstructor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export function voiceErrorMessage(code: string) {
+export function voiceErrorMessage(code: string, lang: Lang = "en") {
+  const t = text[lang].voice;
   if (code === "not-allowed" || code === "service-not-allowed")
-    return "The browser is not allowed to use the microphone. Allow it in the address bar, or write your answer.";
-  if (code === "no-speech") return "I did not hear anything. Try again, or write your answer.";
-  if (code === "audio-capture") return "No microphone was found. You can write your answer instead.";
-  return "Voice input did not work. You can write your answer instead.";
+    return t.blocked;
+  if (code === "no-speech") return t.nothingHeard;
+  if (code === "audio-capture") return t.noMicrophone;
+  return t.failed;
 }
 
-export function useVoiceInput(onText: (text: string) => void) {
+export function useVoiceInput(onText: (text: string) => void, lang: Lang = "en") {
   const supported = useBrowserSupport(() => !!getRecognition());
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,13 +127,13 @@ export function useVoiceInput(onText: (text: string) => void) {
       onTextRef.current(text.trim());
     };
     rec.onerror = (e) => {
-      if (e.error !== "aborted") setError(voiceErrorMessage(e.error));
+      if (e.error !== "aborted") setError(voiceErrorMessage(e.error, lang));
     };
     rec.onend = () => setListening(false);
     recRef.current = rec;
     setListening(true);
     rec.start();
-  }, []);
+  }, [lang]);
 
   const stop = useCallback(() => {
     recRef.current?.stop();

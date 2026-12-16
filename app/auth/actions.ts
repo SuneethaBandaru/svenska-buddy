@@ -2,27 +2,30 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getLang, getText } from "@/lib/i18n/server";
 
 export type AuthState = { error: string | null };
 
 export async function login(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const t = (await getText()).auth;
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Please enter your email and password." };
+  if (!email || !password) return { error: t.enterEmailPassword };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "Wrong email or password. Please try again." };
+  if (error) return { error: t.wrongLogin };
 
   redirect("/");
 }
 
 export async function signup(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const t = (await getText()).auth;
   const displayName = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
-  if (!displayName || !email) return { error: "Please enter your name and email." };
-  if (password.length < 8) return { error: "Your password must be at least 8 characters." };
+  if (!displayName || !email) return { error: t.enterNameEmail };
+  if (password.length < 8) return { error: t.shortPassword };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
@@ -30,7 +33,8 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
     password,
     options: { data: { display_name: displayName } }, // saved to profiles by the trigger
   });
-  if (error) return { error: error.message };
+ 
+  if (error) return { error: (await getLang()) === "en" ? error.message : t.signupFailed };
 
   redirect("/");
 }

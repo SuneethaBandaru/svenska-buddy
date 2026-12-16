@@ -1,18 +1,22 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { resolveSituation } from "@/lib/situations";
+import { getLang } from "@/lib/i18n/server";
+import { text } from "@/lib/i18n/text";
 import { getFeedback } from "@/lib/ai/feedback";
 import type { ChatMessage } from "@/lib/ai/groq";
 
 export async function POST(request: Request) {
+  const lang = await getLang();
+  const t = text[lang];
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub;
-  if (!userId) return NextResponse.json({ error: "Please log in." }, { status: 401 });
+  if (!userId) return NextResponse.json({ error: t.common.pleaseLogIn }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const situation = resolveSituation(String(body?.situationId ?? ""), String(body?.variantId ?? ""));
-  if (!situation) return NextResponse.json({ error: "Unknown situation." }, { status: 400 });
+  if (!situation) return NextResponse.json({ error: t.chat.unknownSituation }, { status: 400 });
 
   const messages: ChatMessage[] = (Array.isArray(body?.messages) ? body.messages : [])
     .filter((m: ChatMessage) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
@@ -20,14 +24,14 @@ export async function POST(request: Request) {
     .map((m: ChatMessage) => ({ role: m.role, content: m.content.slice(0, 500) }));
 
   if (!messages.some((m) => m.role === "user")) {
-    return NextResponse.json({ error: "Write at least one message before you finish." }, { status: 400 });
+    return NextResponse.json({ error: t.chat.writeBeforeFinish }, { status: 400 });
   }
 
   const { data: profile } = await supabase.from("profiles").select("level").eq("id", userId).single();
   const level = profile?.level ?? "beginner";
 
   try {
-    const feedback = await getFeedback(situation, level, messages);
+    const feedback = await getFeedback(situation, level, messages, lang);
 
     const { error } = await supabase.from("conversations").insert({
       user_id: userId,
@@ -39,7 +43,8 @@ export async function POST(request: Request) {
     if (error) console.error("Save conversation failed:", error.message);
 
     return NextResponse.json({ feedback });
-  } catch {
-    return NextResponse.json({ error: "Could not get feedback. Please try again." }, { status: 500 });
+  } catch (e) {
+    const busy = e instanceof Error && e.message === "busy";
+    return NextResponse.json({ error: busy ? t.chat.busy : t.chat.feedbackFailed }, { status: busy ? 429 : 500 });
   }
 }

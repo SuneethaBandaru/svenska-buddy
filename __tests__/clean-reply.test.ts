@@ -19,6 +19,23 @@ describe("cleanReply", () => {
     );
   });
 
+  it("keeps only the last try when the AI writes a draft first (real example from testing)", () => {
+    const leaked =
+      "Bra! Du har bokat tid på tisdag klock 10:00. Ha ha… ---Bra, du har bokat tid på tisdag klockan 10:00. Hej då!";
+    expect(cleanReply(leaked)).toBe("Bra, du har bokat tid på tisdag klockan 10:00. Hej då!");
+    expect(cleanReply(leaked.replace("…", "..."))).toBe("Bra, du har bokat tid på tisdag klockan 10:00. Hej då!");
+    expect(cleanReply("Tack! Vi ses på tisdag.\n---")).toBe("Tack! Vi ses på tisdag.");
+  });
+
+  it("removes laughter but keeps 'Ha en bra dag'", () => {
+    expect(cleanReply("Vi ses på tisdag. Ha ha ha! Ha en bra dag!")).toBe("Vi ses på tisdag. Ha en bra dag!");
+  });
+
+  it("does not put a space inside a time like 10.00", () => {
+    const reply = "Vi har en ledig tid på tisdag klockan 10.00. Passar det?";
+    expect(limitToOneTurn(cleanReply(reply))).toBe(reply);
+  });
+
   it("removes the old English click hint", () => {
     expect(cleanReply('Hej då! (You can click "Finish and get feedback")')).toBe("Hej då!");
   });
